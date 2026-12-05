@@ -19,20 +19,20 @@ unsigned int hash(int key)
     return ((unsigned int)key) % TABLE_SIZE;
 }
 
-void put(int key, int val)
+void put(int key)
 {
     unsigned int idx = hash(key);
     while (hashTable[idx].occupied)
     {
         if (hashTable[idx].key == key)
         {
-            hashTable[idx].value = val;
+            hashTable[idx].value++;
             return;
         }
         idx = (idx + 1) % TABLE_SIZE;
     }
     hashTable[idx].key = key;
-    hashTable[idx].value = val;
+    hashTable[idx].value = 1;
     hashTable[idx].occupied = true;
 }
 
@@ -53,31 +53,67 @@ int main()
 {
     FILE *file = fopen("input.txt", "r");
 
+    char *empty = "??????????";
+
     int res = 0;
 
-    int i = 0;
-    char buff[MAX_LEN] = {0};
-    while (fgets(buff, MAX_LEN, file) != NULL)
+    char buff[MAX_LEN * 4001] = {0};
+    char line[MAX_LEN] = {0};
+    while (fgets(line, MAX_LEN, file) != NULL)
     {
-        size_t len = strlen(buff);
-        if (len > 0 && buff[len - 1] == '\n')
+        size_t len = strlen(line);
+        if (len > 0 && line[len - 1] == '\n')
         {
-            buff[len - 1] = '\0';
+            line[len - 1] = '\0';
             len--;
         }
 
-        printf("Length: %d\n", len);
-        for (size_t i = 0; i < len; i++)
+        strcat(buff, line);
+    }
+
+    size_t len = strlen(buff);
+
+    char candidate[len];
+    candidate[0] = '\0';
+    for (size_t i = 0; i < len; i++)
+    {
+        int c_len = i + 1;
+        strncpy(candidate, buff, c_len);
+        candidate[c_len] = '\0';
+        char *aux = buff;
+        while (strncmp(candidate, empty, c_len) == 0)
         {
-            char c = buff[i];
-            if (c != '?')
-                printf("Pos: %ld, Char:%c\n", i, c);
+            aux += c_len;
+            strncpy(candidate, aux, c_len);
+            candidate[c_len] = '\0';
         }
 
-        printf("\n");
-        if (i > 5)
-            return 0;
-        i++;
+        int missmatch = 0;
+        for (size_t j = c_len; j < len; j += c_len)
+        {
+            for (size_t k = 0; k < c_len && k + j < len; k++)
+            {
+                char c1 = candidate[k], c2 = buff[k + j];
+                if (c1 != c2)
+                {
+                    if (c1 == '?')
+                        candidate[k] = c2;
+                    else if (c2 != '?')
+                    {
+                        missmatch = 1;
+                        break;
+                    }
+                }
+            }
+            if (missmatch)
+                break;
+        }
+
+        if (!missmatch)
+        {
+            res += c_len;
+            break;
+        }
     }
 
     printf("Res: %d", res);
